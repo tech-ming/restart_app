@@ -28,6 +28,9 @@ flutter:
         pluginClass: RestartPlugin
       ios:
         pluginClass: RestartAppPlugin
+      ohos:
+        pluginClass: RestartAppPlugin
+        fileName: index.ets
       web:
         pluginClass: RestartWeb
         fileName: restart_web.dart

@@ -38,13 +38,13 @@ In order to restart your Flutter application on iOS, due to the platform's limit
 This is not a full app restart, but it's the **closest workaround possible** on iOS.
 
 ##### Customization:
-You can configure the notification’s title and body by passing the `notificationTitle` and `notificationBody` parameters to the `.restartApp` method. These parameters allow you to customize the content of the local notification triggered upon app exit.
+You can configure the notification's title and body by passing the `notificationTitle` and `notificationBody` parameters to the `.restartApp` method. These parameters allow you to customize the content of the local notification triggered upon app exit.
 
 ##### Notification Permission:
-RestartApp package requests local notification permissions just before the app restarts. If granted, a notification will be displayed to the user, prompting them to reopen the app. 
+RestartApp package requests local notification permissions just before the app restarts. If granted, a notification will be displayed to the user, prompting them to reopen the app.
 
 While this permission request is handled within the swift code by default, it's recommended that you handle the notification permissions at an earlier point in your app's lifecycle.
-This is because there could be a delay in iOS granting notification permissions, especially if the user needs to manually allow it in their device's settings. Furthermore, if permissions are requested without context, the user might deny them, resulting in a poor user experience. 
+This is because there could be a delay in iOS granting notification permissions, especially if the user needs to manually allow it in their device's settings. Furthermore, if permissions are requested without context, the user might deny them, resulting in a poor user experience.
 
 To handle the notification permissions earlier and provide context to the user, you can use packages like [permission_handler](https://pub.dev/packages/permission_handler "permission_handler").
 
@@ -71,6 +71,16 @@ Add the following to the project /ios/Runner/Info.plist file. This will allow th
 ```
 
 > The CFBundleURLTypes key is used to define URL schemes that your app can handle. URL schemes are used to open your app from another app, a webpage, or even the same app. In this case, it is used to reopen the app from the local notification.
+
+## HarmonyOS Platform Config
+On HarmonyOS platform, the app uses the native `appRecovery.restartApp()` API to perform a **full application restart**. This will:
+1. Terminate the current application process
+2. Relaunch the foreground UIAbility
+
+**Important Notes:**
+- The restart interval should be greater than **one minute**. If you call `restartApp()` within one minute of the last restart, the app will only exit without restarting.
+- This is a **complete application restart**, unlike iOS which only exits and sends a notification.
+- No additional configuration is required for HarmonyOS platform.
 
 
 ## Developer

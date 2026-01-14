@@ -1,0 +1,10 @@
+{
+  "module": {
+    "name": "restart_app",
+    "type": "har",
+    "deviceTypes": [
+      "default",
+      "tablet"
+    ]
+  }
+}
