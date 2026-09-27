@@ -1,92 +1,51 @@
 package gabrimatic.info.restart
 
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.os.Process
 import androidx.annotation.NonNull
 import io.flutter.embedding.engine.plugins.FlutterPlugin
-import io.flutter.embedding.engine.plugins.activity.ActivityAware
-import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.MethodChannel.MethodCallHandler
 import io.flutter.plugin.common.MethodChannel.Result
 
 /**
- * `RestartPlugin` class provides a method to restart a Flutter application in Android.
+ * 应用重启插件（Android）：通过 `restart` 通道杀掉当前进程并冷启动应用。
  *
- * It uses the Flutter platform channels to communicate with the Flutter code.
- * Specifically, it uses a `MethodChannel` named 'restart' for this communication.
- *
- * The main functionality is provided by the `onMethodCall` method.
+ * 只重建 Activity 不够彻底：宿主若缓存了 FlutterEngine（如 audio_service），
+ * 新 Activity 会复用旧引擎，Dart 状态原样保留。
  */
-class RestartPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
+class RestartPlugin : FlutterPlugin, MethodCallHandler {
     private lateinit var context: Context
     private lateinit var channel: MethodChannel
-    private var activity: Activity? = null
 
-    /**
-     * Called when the plugin is attached to the Flutter engine.
-     *
-     * It initializes the `context` with the application context and
-     * sets this plugin instance as the handler for method calls from Flutter.
-     */
     override fun onAttachedToEngine(@NonNull flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         context = flutterPluginBinding.applicationContext
         channel = MethodChannel(flutterPluginBinding.binaryMessenger, "restart")
         channel.setMethodCallHandler(this)
     }
 
-    /**
-     * Handles method calls from the Flutter code.
-     *
-     * If the method call is 'restartApp', it restarts the app and sends a successful result.
-     * For any other method call, it sends a 'not implemented' result.
-     */
     override fun onMethodCall(@NonNull call: MethodCall, @NonNull result: Result) {
         if (call.method == "restartApp") {
-            restartApp()
+            // 先回包：进程随后会被杀，之后再回包 Dart 侧收不到
             result.success("ok")
+            restartApp()
         } else {
             result.notImplemented()
         }
     }
 
-    /**
-     * Called when the plugin is detached from the Flutter engine.
-     *
-     * It removes the handler for method calls from Flutter.
-     */
     override fun onDetachedFromEngine(@NonNull binding: FlutterPlugin.FlutterPluginBinding) {
         channel.setMethodCallHandler(null)
     }
 
-    /**
-     * Restarts the application.
-     */
+    /** 拉起独立进程的 [RestartActivity]，由它杀掉本进程并重新启动应用 */
     private fun restartApp() {
-        activity?.let { currentActivity ->
-            val intent =
-                currentActivity.packageManager.getLaunchIntentForPackage(currentActivity.packageName)
-            intent?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            currentActivity.startActivity(intent)
-            currentActivity.finishAffinity()
+        val intent = Intent(context, RestartActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            putExtra(RestartActivity.EXTRA_MAIN_PID, Process.myPid())
         }
-    }
-
-    override fun onAttachedToActivity(binding: ActivityPluginBinding) {
-        activity = binding.activity
-    }
-
-    override fun onDetachedFromActivityForConfigChanges() {
-        activity = null
-    }
-
-    override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
-        activity = binding.activity
-    }
-
-    override fun onDetachedFromActivity() {
-        activity = null
+        context.startActivity(intent)
     }
 }
